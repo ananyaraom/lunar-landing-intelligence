@@ -5,3 +5,5 @@ __pycache__/
 .vscode/
 .env
 *.log
+
+data/raw/real_tmc_20241216/
