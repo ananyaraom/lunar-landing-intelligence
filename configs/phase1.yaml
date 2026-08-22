@@ -1,0 +1,30 @@
+# Phase 1 configuration — data ingestion + visualization
+# All paths are relative to project root unless absolute.
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  tile_dir: data/processed/tiles
+  fig_dir: docs/figures
+
+# Synthetic tile parameters (used when no real TMC is available)
+synthetic_tile:
+  width_m: 1000          # meters on a side
+  height_m: 1000
+  input_resolution_m: 5  # mimics TMC
+  n_craters: 8           # number of seeded craters
+  crater_radius_m_min: 30  # min crater radius in meters (visible at 5 m/px)
+  crater_radius_m_max: 80  # max crater radius in meters
+  crater_depth_m_min: 0.5  # min crater depth in meters
+  crater_depth_m_max: 2.5  # max crater depth in meters
+  boulder_density: 0.02  # boulders per m^2 (sparse)
+  shadow_fraction: 0.08  # fraction of pixels in shadow
+  boulder_delta: 0.10    # brightness modulation (clamped to [0,1])
+  boulder_radius_px_min: 1
+  boulder_radius_px_max: 2
+  seed: 42
+
+# Visualization
+viz:
+  dpi: 130
+  cmap: gray
