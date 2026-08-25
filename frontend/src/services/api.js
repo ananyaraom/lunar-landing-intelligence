@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = "http://localhost:8000";
 
 /**
  * Check whether the Lunar Landing Intelligence
@@ -27,8 +27,10 @@ export async function analyzeTerrain(file) {
     throw new Error("No terrain file selected.");
   }
 
-  const extension =
-    file.name.split(".").pop()?.toLowerCase();
+  const extension = file.name
+    .split(".")
+    .pop()
+    ?.toLowerCase();
 
   if (
     extension !== "tif" &&
@@ -43,30 +45,43 @@ export async function analyzeTerrain(file) {
 
   formData.append("file", file);
 
-  const response = await fetch(
-    `${API_BASE_URL}/analyze`,
-    {
-      method: "POST",
-      body: formData,
-    }
-  );
-
-  let data;
-
   try {
-    data = await response.json();
-  } catch {
+    const response = await fetch(
+      `${API_BASE_URL}/analyze`,
+      {
+        method: "POST",
+        body: formData,
+      }
+    );
+
+    let data;
+
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error(
+        "Backend returned an invalid response."
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        data?.detail ||
+          `Terrain analysis failed: ${response.status}`
+      );
+    }
+
+    return data;
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message !== "Failed to fetch"
+    ) {
+      throw error;
+    }
+
     throw new Error(
-      "Backend returned an invalid response."
+      "Unable to connect to the terrain analysis backend. Make sure the FastAPI server is running on port 8000."
     );
   }
-
-  if (!response.ok) {
-    throw new Error(
-      data?.detail ||
-        `Terrain analysis failed: ${response.status}`
-    );
-  }
-
-  return data;
 }

@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { analyzeTerrain } from "../services/api";
+import "./MissionSetup.css";
 
 export default function MissionSetup() {
+  const fileInputRef = useRef(null);
+
   const [file, setFile] = useState(null);
-  const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -12,29 +14,38 @@ export default function MissionSetup() {
     setError("");
     setResult(null);
 
-    if (!selectedFile) return;
+    if (!selectedFile) {
+      return;
+    }
 
-    const extension =
-      selectedFile.name.split(".").pop()?.toLowerCase();
+    const extension = selectedFile.name
+      .split(".")
+      .pop()
+      ?.toLowerCase();
 
     if (extension !== "tif" && extension !== "tiff") {
       setFile(null);
-      setError("Only GeoTIFF DEM files (.tif / .tiff) are supported.");
+      setError(
+        "Unsupported file. Please select a .tif or .tiff GeoTIFF DEM."
+      );
       return;
     }
 
     setFile(selectedFile);
   }
 
-  function handleDrop(event) {
-    event.preventDefault();
-    setDragging(false);
-    selectFile(event.dataTransfer.files?.[0]);
+  function openFilePicker() {
+    fileInputRef.current?.click();
+  }
+
+  function handleFileChange(event) {
+    const selectedFile = event.target.files?.[0];
+    selectFile(selectedFile);
   }
 
   async function runAnalysis() {
     if (!file) {
-      setError("Select a GeoTIFF terrain dataset first.");
+      setError("Please select a GeoTIFF DEM first.");
       return;
     }
 
@@ -46,7 +57,9 @@ export default function MissionSetup() {
       const data = await analyzeTerrain(file);
       setResult(data);
     } catch (err) {
-      setError(err.message || "Terrain analysis failed.");
+      setError(
+        err?.message || "Terrain analysis failed."
+      );
     } finally {
       setLoading(false);
     }
@@ -54,6 +67,14 @@ export default function MissionSetup() {
 
   return (
     <section className="mission-setup page">
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".tif,.tiff,image/tiff"
+        onChange={handleFileChange}
+        style={{ display: "none" }}
+      />
 
       <div className="page-header">
         <div className="page-eyebrow">
@@ -71,8 +92,6 @@ export default function MissionSetup() {
       </div>
 
       <div className="setup-layout">
-
-        {/* DATASET CARD */}
 
         <div className="setup-main-card">
 
@@ -92,25 +111,7 @@ export default function MissionSetup() {
             </div>
           </div>
 
-          <label
-            className={`terrain-dropzone ${
-              dragging ? "dragging" : ""
-            }`}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={handleDrop}
-          >
-
-            <input
-              type="file"
-              accept=".tif,.tiff"
-              onChange={(event) =>
-                selectFile(event.target.files?.[0])
-              }
-            />
+          <div className="terrain-dropzone">
 
             <div className="dropzone-symbol">
               ↑
@@ -119,20 +120,28 @@ export default function MissionSetup() {
             <strong>
               {file
                 ? file.name
-                : "DROP LUNAR DEM DATASET"}
+                : "NO TERRAIN DATASET SELECTED"}
             </strong>
 
             <span>
               {file
                 ? `${(file.size / 1024 / 1024).toFixed(2)} MB`
-                : "or click anywhere here to select a GeoTIFF"}
+                : "Select a GeoTIFF DEM to begin"}
             </span>
 
             <small>
-              SOURCE REQUIREMENT • 5 m GEOREFERENCED DEM
+              SOURCE REQUIREMENT · 5 m GEOREFERENCED DEM
             </small>
 
-          </label>
+            <button
+              type="button"
+              className="setup-file-button"
+              onClick={openFilePicker}
+            >
+              SELECT DATASET
+            </button>
+
+          </div>
 
           {error && (
             <div className="setup-error">
@@ -143,14 +152,19 @@ export default function MissionSetup() {
           <div className="setup-actions">
 
             <div className="selected-file">
-              <span>DATASET</span>
+              <span>
+                SELECTED DATASET
+              </span>
 
               <strong>
-                {file ? file.name : "NO DATASET SELECTED"}
+                {file
+                  ? file.name
+                  : "NO DATASET SELECTED"}
               </strong>
             </div>
 
             <button
+              type="button"
               className="setup-primary-button"
               disabled={!file || loading}
               onClick={runAnalysis}
@@ -163,8 +177,6 @@ export default function MissionSetup() {
           </div>
 
         </div>
-
-        {/* CONFIGURATION CARD */}
 
         <div className="setup-side-card">
 
@@ -240,8 +252,6 @@ export default function MissionSetup() {
 
       </div>
 
-      {/* RESULTS */}
-
       {result && (
         <div className="setup-results">
 
@@ -265,49 +275,213 @@ export default function MissionSetup() {
 
           <div className="result-metrics">
 
-            <div>
-              <span>DEM DIMENSIONS</span>
+            <div className="result-card">
+              <span>
+                DEM DIMENSIONS
+              </span>
+
               <strong>
-                {result.input?.width} × {result.input?.height}
+                {result.input?.width ?? "—"}
+                {" × "}
+                {result.input?.height ?? "—"}
               </strong>
             </div>
 
-            <div>
-              <span>TILES ANALYZED</span>
+            <div className="result-card">
+              <span>
+                TILES ANALYZED
+              </span>
+
               <strong>
                 {result.processing?.tiles_analyzed ?? "—"}
               </strong>
             </div>
 
-            <div>
-              <span>SAFE AREA</span>
+            <div className="result-card result-safe">
+              <span>
+                SAFE AREA
+              </span>
+
               <strong>
-                {result.global_hazard?.safe_percent ?? "—"}%
+                {result.global_hazard?.safe_percent != null
+                  ? `${Number(
+                      result.global_hazard.safe_percent
+                    ).toFixed(2)}%`
+                  : "—"}
               </strong>
             </div>
 
-            <div>
-              <span>CAUTION AREA</span>
+            <div className="result-card result-caution">
+              <span>
+                CAUTION AREA
+              </span>
+
               <strong>
-                {result.global_hazard?.caution_percent ?? "—"}%
+                {result.global_hazard?.caution_percent != null
+                  ? `${Number(
+                      result.global_hazard.caution_percent
+                    ).toFixed(2)}%`
+                  : "—"}
               </strong>
             </div>
 
-            <div>
-              <span>HAZARD AREA</span>
+            <div className="result-card result-hazard">
+              <span>
+                HAZARD AREA
+              </span>
+
               <strong>
-                {result.global_hazard?.hazard_percent ?? "—"}%
+                {result.global_hazard?.hazard_percent != null
+                  ? `${Number(
+                      result.global_hazard.hazard_percent
+                    ).toFixed(2)}%`
+                  : "—"}
               </strong>
             </div>
 
-            <div>
-              <span>LANDING DECISION</span>
+            <div className="result-card result-decision">
+              <span>
+                LANDING DECISION
+              </span>
+
               <strong>
                 {result.landing_analysis?.decision ?? "—"}
               </strong>
             </div>
 
           </div>
+
+          <div className="result-details">
+
+            <div className="result-detail-card">
+
+              <div className="setup-label">
+                TERRAIN STATISTICS
+              </div>
+
+              <div className="detail-row">
+                <span>
+                  Elevation Minimum
+                </span>
+
+                <strong>
+                  {result.terrain_statistics?.elevation_min != null
+                    ? `${Number(
+                        result.terrain_statistics.elevation_min
+                      ).toFixed(2)} m`
+                    : "—"}
+                </strong>
+              </div>
+
+              <div className="detail-row">
+                <span>
+                  Elevation Maximum
+                </span>
+
+                <strong>
+                  {result.terrain_statistics?.elevation_max != null
+                    ? `${Number(
+                        result.terrain_statistics.elevation_max
+                      ).toFixed(2)} m`
+                    : "—"}
+                </strong>
+              </div>
+
+              <div className="detail-row">
+                <span>
+                  Source Resolution
+                </span>
+
+                <strong>
+                  {result.processing?.source_gsd_m ?? "—"} m
+                </strong>
+              </div>
+
+              <div className="detail-row">
+                <span>
+                  Output Resolution
+                </span>
+
+                <strong>
+                  {result.processing?.output_gsd_m ?? "—"} m
+                </strong>
+              </div>
+
+            </div>
+
+            <div className="result-detail-card">
+
+              <div className="setup-label">
+                LANDING ZONE
+              </div>
+
+              <div className="landing-decision">
+                <span>
+                  SUITABILITY
+                </span>
+
+                <strong>
+                  {result.landing_analysis?.suitability ?? "—"}
+                </strong>
+              </div>
+
+              <div className="detail-row">
+                <span>
+                  Zone Size
+                </span>
+
+                <strong>
+                  {result.landing_analysis?.landing_zone?.size_m != null
+                    ? `${result.landing_analysis.landing_zone.size_m} m`
+                    : "—"}
+                </strong>
+              </div>
+
+              <div className="detail-row">
+                <span>
+                  Mean Hazard
+                </span>
+
+                <strong>
+                  {result.landing_analysis?.landing_zone?.mean_hazard != null
+                    ? Number(
+                        result.landing_analysis.landing_zone.mean_hazard
+                      ).toFixed(4)
+                    : "—"}
+                </strong>
+              </div>
+
+              <div className="detail-row">
+                <span>
+                  Maximum Hazard
+                </span>
+
+                <strong>
+                  {result.landing_analysis?.landing_zone?.max_hazard != null
+                    ? Number(
+                        result.landing_analysis.landing_zone.max_hazard
+                      ).toFixed(4)
+                    : "—"}
+                </strong>
+              </div>
+
+            </div>
+
+          </div>
+
+          {result.scientific_note && (
+            <div className="scientific-note">
+
+              <span className="setup-label">
+                SCIENTIFIC NOTE
+              </span>
+
+              <p>
+                {result.scientific_note}
+              </p>
+
+            </div>
+          )}
 
         </div>
       )}
