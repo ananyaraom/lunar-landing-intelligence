@@ -1,4 +1,5 @@
-const API_BASE_URL = "http://localhost:8000";
+const API_BASE_URL =
+  "https://lunar-landing-intelligence.onrender.com";
 
 /**
  * Check whether the Lunar Landing Intelligence
@@ -81,7 +82,7 @@ export async function analyzeTerrain(file) {
     }
 
     throw new Error(
-      "Unable to connect to the terrain analysis backend. Make sure the FastAPI server is running on port 8000."
+      "Unable to connect to the terrain analysis backend. Make sure the deployed FastAPI server is running."
     );
   }
 }
